@@ -1,6 +1,6 @@
 
 /* =========================================
-   TYPEWRITER HERO — JUDUL LALU DESKRIPSI
+   TYPEWRITER HERO — JUDUL + DESKRIPSI
    ========================================= */
 (() => {
   const title = document.querySelector(".hero-title");
@@ -13,62 +13,84 @@
   const cursor = title.querySelector(".typing-cursor");
   if (!before || !highlight || !after) return;
 
-  const titleParts = [
+  const parts = [
     { node: before, text: "Renyah di luar," },
     { node: highlight, text: " lumer" },
     { node: after, text: " di dalam." }
   ];
 
-  const fullDescription = description
+  const descriptionText = description
     ? description.textContent.replace(/\s+/g, " ").trim()
     : "";
-
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-  // Tampilkan seluruh teks langsung jika pengguna membatasi animasi.
+  const showAll = () => {
+    parts.forEach(part => { part.node.textContent = part.text; });
+    if (description) {
+      description.textContent = descriptionText;
+      description.classList.remove("is-typing");
+    }
+    if (cursor) cursor.hidden = true;
+  };
+
   if (reduceMotion.matches) {
-    titleParts.forEach(part => { part.node.textContent = part.text; });
-    if (description) description.textContent = fullDescription;
+    showAll();
     return;
   }
 
-  titleParts.forEach(part => { part.node.textContent = ""; });
-  if (description) description.textContent = "";
+  parts.forEach(part => { part.node.textContent = ""; });
+  if (description) {
+    description.textContent = "";
+    description.classList.remove("is-typing");
+  }
 
-  const typeInto = (node, text, speed, done) => {
-    let position = 0;
-    const writeNext = () => {
-      node.textContent = text.slice(0, position);
-      position += 1;
-      if (position <= text.length) {
-        window.setTimeout(writeNext, speed);
-      } else if (typeof done === "function") {
-        done();
+  // Ketik per karakter tanpa menghapus atau mengulang kalimat.
+  const typeText = (element, text, delay, onComplete) => {
+    let index = 0;
+    const next = () => {
+      index += 1;
+      element.textContent = text.slice(0, index);
+      if (index < text.length) {
+        window.setTimeout(next, delay);
+      } else if (onComplete) {
+        window.setTimeout(onComplete, 130);
       }
     };
-    writeNext();
+    if (!text.length) {
+      if (onComplete) onComplete();
+      return;
+    }
+    window.setTimeout(next, delay);
   };
 
-  const typeTitlePart = (index) => {
-    if (index >= titleParts.length) {
+  const typeTitle = (partIndex) => {
+    if (partIndex >= parts.length) {
       window.setTimeout(() => {
-        if (description && fullDescription) {
-          typeInto(description, fullDescription, 22);
-        }
-      }, 320);
+        if (!description || !descriptionText) return;
+        description.classList.add("is-typing");
+        typeText(description, descriptionText, 25, () => {
+          description.classList.remove("is-typing");
+        });
+      }, 350);
       return;
     }
 
-    const part = titleParts[index];
-    typeInto(part.node, part.text, 58, () => {
-      typeTitlePart(index + 1);
-    });
+    const part = parts[partIndex];
+    typeText(part.node, part.text, 58, () => typeTitle(partIndex + 1));
   };
 
-  // Jalankan setelah halaman siap agar elemen tidak berkedip atau kosong lama.
-  window.setTimeout(() => typeTitlePart(0), 250);
-})();
+  // Mulai setelah layout selesai agar tidak berkedip saat halaman dimuat.
+  window.requestAnimationFrame(() => {
+    window.setTimeout(() => typeTitle(0), 220);
+  });
 
+  // Jika pengaturan aksesibilitas berubah saat halaman terbuka, tampilkan teks utuh.
+  if (typeof reduceMotion.addEventListener === "function") {
+    reduceMotion.addEventListener("change", event => {
+      if (event.matches) showAll();
+    });
+  }
+})();
 
 const nomorWA = "6285894731982";
 
