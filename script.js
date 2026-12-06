@@ -265,495 +265,180 @@ if (document.getElementById("productList")) {
 }
 
 
-/* =========================================
-   ANIMASI BACKGROUND ASAP EMAS
-   Desktop : Medium
-   HP      : Light
-
-   - Full halaman
-   - Tanpa library tambahan
-   - Performa ringan
-   - Berhenti saat tab tidak aktif
-   - Mendukung prefers-reduced-motion
-   ========================================= */
-
-
+/* =====================================================
+   BACKGROUND ASAP EMAS — REVISI VISIBILITAS & PERFORMA
+   Desktop: medium | Mobile: light
+   ===================================================== */
 (() => {
-
   const canvas = document.getElementById("gold-smoke-bg");
-
   if (!canvas) return;
 
-  const ctx = canvas.getContext("2d", {
-    alpha: true
-  });
-
+  const ctx = canvas.getContext("2d", { alpha: true });
   if (!ctx) return;
 
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const mobileQuery = window.matchMedia("(max-width: 680px)");
 
-  // PENGATURAN PERANGKAT
+  let width = 0, height = 0, dpr = 1;
+  let raf = 0, lastFrame = 0;
+  let smoke = [], sparks = [];
 
-  const reduceMotion = window.matchMedia(
-    "(prefers-reduced-motion: reduce)"
-  );
+  const rand = (min, max) => Math.random() * (max - min) + min;
 
-  const mobileQuery = window.matchMedia(
-    "(max-width: 680px)"
-  );
-
-
-  // VARIABEL ANIMASI
-
-  let width = 0;
-  let height = 0;
-  let dpr = 1;
-
-  let animationId = 0;
-  let lastFrame = 0;
-
-  let smoke = [];
-  let motes = [];
-
-
-  // ANGKA ACAK
-
-  const random = (min, max) => {
-    return Math.random() * (max - min) + min;
-  };
-
-
-  // =====================================
-  // MEMBUAT PARTIKEL ASAP
-  // =====================================
-
-  function createScene() {
-
+  function makeScene() {
     const mobile = mobileQuery.matches;
+    const count = mobile ? 5 : 10;
+    const sparkCount = mobile ? 14 : 34;
 
-    // Desktop medium, HP light
+    smoke = Array.from({ length: count }, (_, i) => ({
+      x: rand(-width * .05, width * 1.05),
+      y: rand(height * .08, height * .95),
+      rx: rand(mobile ? 100 : 150, mobile ? 180 : 270),
+      ry: rand(mobile ? 150 : 210, mobile ? 250 : 370),
+      driftX: rand(-.22, .22),
+      driftY: rand(-.16, .16),
+      phase: rand(0, Math.PI * 2),
+      alpha: rand(.20, .34),
+      hue: i % 3
+    }));
 
-    const smokeCount = mobile ? 4 : 8;
-    const moteCount = mobile ? 12 : 30;
-
-
-    // PARTIKEL ASAP
-
-    smoke = Array.from(
-      { length: smokeCount },
-      () => ({
-
-        x: random(-width * 0.1, width * 1.1),
-
-        y: random(-height * 0.1, height * 1.1),
-
-        radius: random(
-          mobile ? 135 : 190,
-          mobile ? 230 : 330
-        ),
-
-        driftX: random(-0.12, 0.12),
-
-        driftY: random(-0.09, 0.09),
-
-        phase: random(0, Math.PI * 2),
-
-        alpha: random(
-          0.12,
-          mobile ? 0.19 : 0.24
-        )
-
-      })
-    );
-
-
-    // PARTIKEL CAHAYA
-
-    motes = Array.from(
-      { length: moteCount },
-      () => ({
-
-        x: random(0, width),
-
-        y: random(0, height),
-
-        radius: random(
-          0.7,
-          mobile ? 1.2 : 1.6
-        ),
-
-        speed: random(
-          0.08,
-          mobile ? 0.18 : 0.28
-        ),
-
-        drift: random(-0.12, 0.12),
-
-        phase: random(0, Math.PI * 2),
-
-        alpha: random(0.16, 0.48)
-
-      })
-    );
-
+    sparks = Array.from({ length: sparkCount }, () => ({
+      x: rand(0, width),
+      y: rand(0, height),
+      r: rand(1, mobile ? 1.6 : 2.1),
+      vy: rand(.12, mobile ? .3 : .48),
+      vx: rand(-.16, .16),
+      phase: rand(0, Math.PI * 2),
+      alpha: rand(.28, .72)
+    }));
   }
 
-
-  // =====================================
-  // UKURAN CANVAS
-  // =====================================
-
-  function resizeCanvas() {
-
-    const nextWidth = window.innerWidth;
-    const nextHeight = window.innerHeight;
-
-    // Batasi resolusi agar ringan di HP
-
-    dpr = Math.min(
-      window.devicePixelRatio || 1,
-      1.5
-    );
-
-    width = nextWidth;
-    height = nextHeight;
-
+  function resize() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, mobileQuery.matches ? 1.25 : 1.6);
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
-
-    ctx.setTransform(
-      dpr,
-      0,
-      0,
-      dpr,
-      0,
-      0
-    );
-
-    createScene();
-
-    drawFrame(0, true);
-
+    canvas.style.width = width + "px";
+    canvas.style.height = height + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    makeScene();
+    draw(0, true);
   }
 
+  function draw(time, still = false) {
+    ctx.clearRect(0, 0, width, height);
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
 
-  // =====================================
-  // MENGGAMBAR ANIMASI
-  // =====================================
-
-  function drawFrame(time, still = false) {
-
-    ctx.clearRect(
-      0,
-      0,
-      width,
-      height
-    );
-
-
-    // ASAP EMAS
-
+    // Lapisan asap: beberapa elips lembut bergerak saling menyatu.
     smoke.forEach((p) => {
+      const sway = still ? 0 : Math.sin(time * .00022 + p.phase);
+      const x = p.x + sway * 42;
+      const y = p.y + (still ? 0 : Math.cos(time * .00018 + p.phase) * 28);
+      const pulse = still ? 1 : .88 + Math.sin(time * .0003 + p.phase) * .12;
 
-      const pulse = still
-        ? 1
-        : 0.82 + Math.sin(
-            time * 0.00022 + p.phase
-          ) * 0.18;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.sin(p.phase + time * .00008) * .24);
+      ctx.scale(1, .72);
 
-      const radius = p.radius * pulse;
-
-
-      const gradient = ctx.createRadialGradient(
-        p.x,
-        p.y,
-        0,
-        p.x,
-        p.y,
-        radius
-      );
-
-
-      gradient.addColorStop(
-        0,
-        `rgba(242, 174, 91, ${p.alpha})`
-      );
-
-      gradient.addColorStop(
-        0.42,
-        `rgba(198, 132, 58, ${p.alpha * 0.72})`
-      );
-
-      gradient.addColorStop(
-        1,
-        "rgba(164, 111, 55, 0)"
-      );
-
+      const radius = p.rx * pulse;
+      const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
+      const gold = p.hue === 0 ? "255,190,105" : p.hue === 1 ? "222,157,76" : "255,215,150";
+      gradient.addColorStop(0, "rgba(" + gold + "," + p.alpha + ")");
+      gradient.addColorStop(.28, "rgba(210,145,66," + (p.alpha * .72) + ")");
+      gradient.addColorStop(.62, "rgba(176,116,49," + (p.alpha * .24) + ")");
+      gradient.addColorStop(1, "rgba(160,105,45,0)");
 
       ctx.fillStyle = gradient;
-
-      ctx.fillRect(
-        p.x - radius,
-        p.y - radius,
-        radius * 2,
-        radius * 2
-      );
-
-
-      // GERAKAN ASAP
+      ctx.beginPath();
+      ctx.ellipse(0, 0, radius, p.ry * pulse, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
 
       if (!still) {
-
         p.x += p.driftX;
         p.y += p.driftY;
-
-
-        if (p.x < -radius) {
-          p.x = width + radius;
-        }
-
-        if (p.x > width + radius) {
-          p.x = -radius;
-        }
-
-        if (p.y < -radius) {
-          p.y = height + radius;
-        }
-
-        if (p.y > height + radius) {
-          p.y = -radius;
-        }
-
+        if (p.x < -p.rx) p.x = width + p.rx;
+        if (p.x > width + p.rx) p.x = -p.rx;
+        if (p.y < -p.ry) p.y = height + p.ry;
+        if (p.y > height + p.ry) p.y = -p.ry;
       }
-
     });
 
-
-    // =====================================
-    // PARTIKEL CAHAYA EMAS
-    // =====================================
-
-    motes.forEach((p) => {
-
-      const flicker = 0.65 + Math.sin(
-        time * 0.001 + p.phase
-      ) * 0.35;
-
-
+    // Titik-titik cahaya emas yang bergerak perlahan.
+    sparks.forEach((p) => {
+      const flicker = .55 + (Math.sin(time * .0015 + p.phase) + 1) * .22;
       ctx.beginPath();
-
-      ctx.arc(
-        p.x,
-        p.y,
-        p.radius,
-        0,
-        Math.PI * 2
-      );
-
-
-      ctx.fillStyle =
-        `rgba(255, 211, 137, ${p.alpha * flicker})`;
-
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,211,145," + (p.alpha * flicker) + ")";
+      ctx.shadowBlur = mobileQuery.matches ? 5 : 9;
+      ctx.shadowColor = "rgba(255,181,85,.8)";
       ctx.fill();
-
-
-      // GERAKAN PARTIKEL
+      ctx.shadowBlur = 0;
 
       if (!still) {
-
-        p.y -= p.speed;
-        p.x += p.drift;
-
-
-        if (p.y < -3) {
-
-          p.y = height + 3;
-
-          p.x = random(0, width);
-
-        }
-
-
-        if (p.x < -3) {
-          p.x = width + 3;
-        }
-
-        if (p.x > width + 3) {
-          p.x = -3;
-        }
-
+        p.y -= p.vy;
+        p.x += p.vx;
+        if (p.y < -5) { p.y = height + 5; p.x = rand(0, width); }
+        if (p.x < -5) p.x = width + 5;
+        if (p.x > width + 5) p.x = -5;
       }
-
     });
 
+    ctx.restore();
   }
-
-
-  // =====================================
-  // ANIMASI UTAMA
-  // =====================================
 
   function animate(timestamp) {
-
-    if (
-      document.hidden ||
-      reduceMotion.matches
-    ) {
-
-      animationId = 0;
-
+    if (document.hidden || reduceMotion.matches) {
+      raf = 0;
       return;
-
     }
-
-
-    // Maksimal sekitar 30 FPS
-
-    if (timestamp - lastFrame >= 33) {
-
-      drawFrame(timestamp);
-
+    if (timestamp - lastFrame > 32) {
+      draw(timestamp);
       lastFrame = timestamp;
-
     }
-
-
-    animationId = window.requestAnimationFrame(
-      animate
-    );
-
+    raf = requestAnimationFrame(animate);
   }
 
-
-  // =====================================
-  // MULAI ANIMASI
-  // =====================================
-
-  function startAnimation() {
-
-    if (
-      reduceMotion.matches ||
-      document.hidden ||
-      animationId
-    ) {
-      return;
+  function start() {
+    if (!raf && !document.hidden && !reduceMotion.matches) {
+      raf = requestAnimationFrame(animate);
     }
-
-    animationId = window.requestAnimationFrame(
-      animate
-    );
-
   }
 
-
-  // =====================================
-  // HENTIKAN ANIMASI
-  // =====================================
-
-  function stopAnimation() {
-
-    if (animationId) {
-
-      window.cancelAnimationFrame(
-        animationId
-      );
-
-      animationId = 0;
-
-    }
-
+  function stop() {
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
   }
 
-
-  // =====================================
-  // PENGATURAN GERAKAN
-  // =====================================
-
-  function refreshMotionPreference() {
-
-    stopAnimation();
-
-    if (reduceMotion.matches) {
-
-      drawFrame(0, true);
-
-    } else {
-
-      startAnimation();
-
-    }
-
+  function refreshMotion() {
+    stop();
+    if (reduceMotion.matches) draw(0, true);
+    else start();
   }
 
+  resize();
+  refreshMotion();
 
-  // =====================================
-  // MENJALANKAN BACKGROUND
-  // =====================================
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stop();
+    else start();
+  });
 
-  resizeCanvas();
+  window.addEventListener("resize", () => {
+    resize();
+    start();
+  }, { passive: true });
 
-  refreshMotionPreference();
-
-
-  // HENTIKAN SAAT TAB TIDAK AKTIF
-
-  document.addEventListener(
-    "visibilitychange",
-    () => {
-
-      if (document.hidden) {
-
-        stopAnimation();
-
-      } else {
-
-        startAnimation();
-
-      }
-
-    }
-  );
-
-
-  // RESPONSIVE SAAT UKURAN LAYAR BERUBAH
-
-  window.addEventListener(
-    "resize",
-    () => {
-
-      resizeCanvas();
-
-      startAnimation();
-
-    },
-    { passive: true }
-  );
-
-
-  // DETEKSI PENGATURAN REDUCED MOTION
-
-  if (
-    typeof reduceMotion.addEventListener === "function"
-  ) {
-
-    reduceMotion.addEventListener(
-      "change",
-      refreshMotionPreference
-    );
-
+  if (typeof reduceMotion.addEventListener === "function") {
+    reduceMotion.addEventListener("change", refreshMotion);
   }
-
-
-  // DETEKSI PERANGKAT HP
-
-  if (
-    typeof mobileQuery.addEventListener === "function"
-  ) {
-
-    mobileQuery.addEventListener(
-      "change",
-      resizeCanvas
-    );
-
+  if (typeof mobileQuery.addEventListener === "function") {
+    mobileQuery.addEventListener("change", () => {
+      resize();
+      refreshMotion();
+    });
   }
-
 })();
