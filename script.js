@@ -1,83 +1,72 @@
 
-/* =====================================
-   EFEK KETIK JUDUL HERO
-   ===================================== */
+/* =========================================
+   TYPEWRITER HERO — JUDUL LALU DESKRIPSI
+   ========================================= */
 (() => {
   const title = document.querySelector(".hero-title");
+  const description = document.querySelector(".hero-desc");
   if (!title) return;
 
   const before = title.querySelector(".typing-before");
   const highlight = title.querySelector(".typing-highlight");
   const after = title.querySelector(".typing-after");
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const cursor = title.querySelector(".typing-cursor");
+  if (!before || !highlight || !after) return;
 
-  const parts = [
+  const titleParts = [
     { node: before, text: "Renyah di luar," },
-    { node: highlight, text: "lumer" },
+    { node: highlight, text: " lumer" },
     { node: after, text: " di dalam." }
   ];
 
+  const fullDescription = description
+    ? description.textContent.replace(/\s+/g, " ").trim()
+    : "";
+
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  // Tampilkan seluruh teks langsung jika pengguna membatasi animasi.
   if (reduceMotion.matches) {
-    parts.forEach(part => { part.node.textContent = part.text; });
+    titleParts.forEach(part => { part.node.textContent = part.text; });
+    if (description) description.textContent = fullDescription;
     return;
   }
 
-  let partIndex = 0;
-  let charIndex = 0;
-  let deleting = false;
-  let pauseUntil = 0;
+  titleParts.forEach(part => { part.node.textContent = ""; });
+  if (description) description.textContent = "";
 
-  function typeLoop() {
-    const part = parts[partIndex];
-    const current = part.node.textContent;
+  const typeInto = (node, text, speed, done) => {
+    let position = 0;
+    const writeNext = () => {
+      node.textContent = text.slice(0, position);
+      position += 1;
+      if (position <= text.length) {
+        window.setTimeout(writeNext, speed);
+      } else if (typeof done === "function") {
+        done();
+      }
+    };
+    writeNext();
+  };
 
-    if (pauseUntil > Date.now()) {
-      window.setTimeout(typeLoop, 120);
-      return;
-    }
-
-    if (!deleting) {
-      part.node.textContent = part.text.slice(0, charIndex + 1);
-      charIndex++;
-
-      if (charIndex >= part.text.length) {
-        partIndex++;
-        charIndex = 0;
-
-        if (partIndex >= parts.length) {
-          pauseUntil = Date.now() + 1800;
-          partIndex = 0;
-          deleting = true;
+  const typeTitlePart = (index) => {
+    if (index >= titleParts.length) {
+      window.setTimeout(() => {
+        if (description && fullDescription) {
+          typeInto(description, fullDescription, 22);
         }
-      }
-      window.setTimeout(typeLoop, 72);
+      }, 320);
       return;
     }
 
-    if (partIndex === 0 && charIndex === 0) {
-      deleting = false;
-      pauseUntil = Date.now() + 350;
-      window.setTimeout(typeLoop, 120);
-      return;
-    }
+    const part = titleParts[index];
+    typeInto(part.node, part.text, 58, () => {
+      typeTitlePart(index + 1);
+    });
+  };
 
-    const deletePart = parts[partIndex];
-    const value = deletePart.node.textContent;
-    deletePart.node.textContent = value.slice(0, -1);
-
-    if (deletePart.node.textContent.length === 0) {
-      partIndex++;
-      if (partIndex >= parts.length) {
-        partIndex = 0;
-        deleting = false;
-        charIndex = 0;
-      }
-    }
-
-    window.setTimeout(typeLoop, 28);
-  }
-
-  typeLoop();
+  // Jalankan setelah halaman siap agar elemen tidak berkedip atau kosong lama.
+  window.setTimeout(() => typeTitlePart(0), 250);
 })();
 
 
