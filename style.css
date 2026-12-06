@@ -1498,3 +1498,25 @@ body > footer.site-footer {
 @media(max-width:680px) {
   #gold-smoke-bg.gold-smoke-bg { opacity:.88 !important; }
 }
+
+
+/* TYPEWRITER HERO — ruang stabil dan kursor deskripsi */
+.hero-title {
+  min-height: 2.35em;
+  overflow-wrap: normal;
+}
+.hero-desc {
+  min-height: 5.2em;
+}
+.hero-desc.is-typing::after {
+  content: "|";
+  display: inline-block;
+  margin-left: 3px;
+  color: var(--accent);
+  animation: typing-caret .75s steps(1, end) infinite;
+}
+.typing-cursor[hidden] { display:none !important; }
+@media(max-width:680px) {
+  .hero-title { min-height: 2.45em; }
+  .hero-desc { min-height: 7em; }
+}
