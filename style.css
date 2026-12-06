@@ -1392,3 +1392,78 @@ body > footer {
     opacity: .2;
   }
 }
+
+
+/* =========================================
+   PENINGKATAN ANIMASI ASAP EMAS + JUDUL KETIK
+   ========================================= */
+
+/* Kanvas berada di atas warna dasar halaman, tetapi di belakang seluruh konten. */
+.gold-smoke-bg {
+  z-index: 0;
+  opacity: .9;
+  mix-blend-mode: screen;
+}
+
+/* Beri ruang transparan agar cahaya asap terlihat pada setiap bagian. */
+.hero,
+.menu-section,
+.testimonial-section,
+.about-section,
+.contact-section,
+.site-footer {
+  position: relative;
+  isolation: auto;
+}
+
+.menu-section,
+.testimonial-section {
+  background: rgba(25, 25, 23, .66);
+}
+
+.about-section {
+  background: rgba(16, 16, 15, .62);
+}
+
+.contact-section {
+  background: rgba(25, 25, 23, .68);
+}
+
+.site-footer {
+  background: rgba(10, 10, 9, .76);
+}
+
+/* Judul diketik satu per satu dengan kursor emas. */
+.hero-title {
+  min-height: 2.24em;
+}
+
+.typing-highlight {
+  color: var(--accent);
+  font-style: italic;
+}
+
+.typing-cursor {
+  display: inline-block;
+  color: var(--accent-2);
+  font-family: 'DM Sans', sans-serif;
+  font-style: normal;
+  font-weight: 400;
+  margin-left: 3px;
+  animation: typing-caret .75s steps(1, end) infinite;
+}
+
+@keyframes typing-caret {
+  50% { opacity: 0; }
+}
+
+@media (max-width: 680px) {
+  .gold-smoke-bg {
+    opacity: .72;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gold-smoke-bg { opacity: .35; }
+  .typing-cursor { animation: none; }
+}
