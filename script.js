@@ -1,4 +1,86 @@
 
+/* =====================================
+   EFEK KETIK JUDUL HERO
+   ===================================== */
+(() => {
+  const title = document.querySelector(".hero-title");
+  if (!title) return;
+
+  const before = title.querySelector(".typing-before");
+  const highlight = title.querySelector(".typing-highlight");
+  const after = title.querySelector(".typing-after");
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  const parts = [
+    { node: before, text: "Renyah di luar," },
+    { node: highlight, text: "lumer" },
+    { node: after, text: " di dalam." }
+  ];
+
+  if (reduceMotion.matches) {
+    parts.forEach(part => { part.node.textContent = part.text; });
+    return;
+  }
+
+  let partIndex = 0;
+  let charIndex = 0;
+  let deleting = false;
+  let pauseUntil = 0;
+
+  function typeLoop() {
+    const part = parts[partIndex];
+    const current = part.node.textContent;
+
+    if (pauseUntil > Date.now()) {
+      window.setTimeout(typeLoop, 120);
+      return;
+    }
+
+    if (!deleting) {
+      part.node.textContent = part.text.slice(0, charIndex + 1);
+      charIndex++;
+
+      if (charIndex >= part.text.length) {
+        partIndex++;
+        charIndex = 0;
+
+        if (partIndex >= parts.length) {
+          pauseUntil = Date.now() + 1800;
+          partIndex = 0;
+          deleting = true;
+        }
+      }
+      window.setTimeout(typeLoop, 72);
+      return;
+    }
+
+    if (partIndex === 0 && charIndex === 0) {
+      deleting = false;
+      pauseUntil = Date.now() + 350;
+      window.setTimeout(typeLoop, 120);
+      return;
+    }
+
+    const deletePart = parts[partIndex];
+    const value = deletePart.node.textContent;
+    deletePart.node.textContent = value.slice(0, -1);
+
+    if (deletePart.node.textContent.length === 0) {
+      partIndex++;
+      if (partIndex >= parts.length) {
+        partIndex = 0;
+        deleting = false;
+        charIndex = 0;
+      }
+    }
+
+    window.setTimeout(typeLoop, 28);
+  }
+
+  typeLoop();
+})();
+
+
 const nomorWA = "6285894731982";
 
 const products = [
@@ -250,8 +332,8 @@ if (document.getElementById("productList")) {
 
     // Desktop medium, HP light
 
-    const smokeCount = mobile ? 3 : 6;
-    const moteCount = mobile ? 10 : 24;
+    const smokeCount = mobile ? 4 : 8;
+    const moteCount = mobile ? 12 : 30;
 
 
     // PARTIKEL ASAP
@@ -265,8 +347,8 @@ if (document.getElementById("productList")) {
         y: random(-height * 0.1, height * 1.1),
 
         radius: random(
-          mobile ? 85 : 120,
-          mobile ? 155 : 220
+          mobile ? 135 : 190,
+          mobile ? 230 : 330
         ),
 
         driftX: random(-0.12, 0.12),
@@ -276,8 +358,8 @@ if (document.getElementById("productList")) {
         phase: random(0, Math.PI * 2),
 
         alpha: random(
-          0.035,
-          mobile ? 0.075 : 0.095
+          0.12,
+          mobile ? 0.19 : 0.24
         )
 
       })
@@ -393,12 +475,12 @@ if (document.getElementById("productList")) {
 
       gradient.addColorStop(
         0,
-        `rgba(210, 145, 72, ${p.alpha})`
+        `rgba(242, 174, 91, ${p.alpha})`
       );
 
       gradient.addColorStop(
         0.42,
-        `rgba(164, 111, 55, ${p.alpha * 0.48})`
+        `rgba(198, 132, 58, ${p.alpha * 0.72})`
       );
 
       gradient.addColorStop(
@@ -469,7 +551,7 @@ if (document.getElementById("productList")) {
 
 
       ctx.fillStyle =
-        `rgba(245, 201, 142, ${p.alpha * flicker})`;
+        `rgba(255, 211, 137, ${p.alpha * flicker})`;
 
       ctx.fill();
 
