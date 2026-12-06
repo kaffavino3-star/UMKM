@@ -1467,3 +1467,34 @@ body > footer {
   .gold-smoke-bg { opacity: .35; }
   .typing-cursor { animation: none; }
 }
+
+
+/* FIX BACKGROUND ASAP EMAS — terlihat jelas tanpa menutup konten */
+html, body { background-color:#10100f; }
+#gold-smoke-bg.gold-smoke-bg {
+  position:fixed !important;
+  inset:0 !important;
+  width:100vw !important;
+  height:100vh !important;
+  display:block !important;
+  z-index:0 !important;
+  opacity:1 !important;
+  pointer-events:none !important;
+  mix-blend-mode:screen;
+}
+body > header, body > main, body > footer {
+  position:relative;
+  z-index:1;
+}
+body > main > section {
+  background-color:rgba(16,16,15,.42) !important;
+}
+body > main > .hero {
+  background-color:transparent !important;
+}
+body > footer.site-footer {
+  background-color:rgba(10,10,9,.55) !important;
+}
+@media(max-width:680px) {
+  #gold-smoke-bg.gold-smoke-bg { opacity:.88 !important; }
+}
